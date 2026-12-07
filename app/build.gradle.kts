@@ -55,12 +55,12 @@ android {
     }
 }
 
-// Room exportSchema=true (AppDatabase.kt) a besoin d'un emplacement pour écrire le
-// schéma JSON — sans cet arg KSP, Room émet un avertissement à chaque build et
-// aucune base pour écrire de futurs tests de migration.
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
-}
+// exportSchema reste à false tant qu'il n'y a qu'une seule version de schéma
+// (AppDatabase.kt v1) : rien à tracer encore, et les tâches KSP debug/release
+// écrivant en parallèle dans le même dossier provoquent une race condition
+// ("Empty schema file"). Dès la v2 (vraie migration), repasser à true et fixer
+// room.schemaLocation à un dossier PAR VARIANTE (ex: "$projectDir/schemas/$name")
+// pour éviter cette race, puis écrire le test de migration prévu dans Migrations.kt.
 
 dependencies {
     // UI — BOM Compose : fixe des versions mutuellement compatibles pour tous les

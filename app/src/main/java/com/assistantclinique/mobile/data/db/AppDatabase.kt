@@ -23,7 +23,7 @@ import net.sqlcipher.database.SupportFactory
         DrugEntity::class,
     ],
     version = 1,
-    exportSchema = true,
+    exportSchema = false, // v1 : pas encore de migration à tracer ; voir build.gradle.kts/Migrations.kt
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
