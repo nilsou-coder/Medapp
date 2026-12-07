@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.assistantclinique.mobile.data.db.entities.EventType
 import com.assistantclinique.mobile.data.db.entities.TimelineEventEntity
 import com.assistantclinique.mobile.data.db.dao.TimelineDao
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
