@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -36,7 +37,7 @@ fun PatientListScreen(
                 title = { Text("Fiches ouvertes (${patients.size}/50)") },
                 actions = {
                     IconButton(onClick = onOpenProtocols) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.MenuBook, contentDescription = "Protocoles")
+                        Icon(Icons.Filled.MenuBook, contentDescription = "Protocoles")
                     }
                 },
             )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,7 +60,7 @@ fun PatientRecordScreen(
                 },
                 actions = {
                     IconButton(onClick = onOpenDrugFormulary) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Medication, contentDescription = "Posologie pédiatrique")
+                        Icon(Icons.Filled.Medication, contentDescription = "Posologie pédiatrique")
                     }
                     IconButton(onClick = {
                         val pdf = ReportExporter.buildPdfReport(context, patient, events)
