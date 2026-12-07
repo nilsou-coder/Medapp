@@ -1,0 +1,31 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Tests unitaires
+        run: ./gradlew test --stacktrace
+
+      - name: Build APK debug
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: assistant-clinique-debug
+          path: app/build/outputs/apk/debug/*.apk

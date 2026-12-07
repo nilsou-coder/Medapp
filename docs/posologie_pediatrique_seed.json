@@ -1,0 +1,32 @@
+[
+  {
+    "drugId": "ADRENALINE_IM_ANAPHYLAXIE",
+    "displayName": "Adrénaline IM (anaphylaxie)",
+    "doseMgPerKg": 0.01,
+    "maxSingleDoseMg": 0.3,
+    "minAgeMonths": null,
+    "concentrationMgPerMl": 1.0,
+    "sourceReference": "SFMU/SFA/GFRUP/SP2A — RFE 'Prise en charge de l'anaphylaxie en médecine d'urgence', Ann. Fr. Med. Urgence 2016;6:342-364 (sfmu.org/upload/consensus/rfe_anaphylaxie_sfmu2016.pdf). 0,01 mg/kg IM, max 0,3 mg chez l'enfant prépubère (0,5 mg chez l'adolescent — ce modèle ne gère qu'un seul plafond, vérifier l'âge/poids réel avant application).",
+    "isVerifiedByClinician": false
+  },
+  {
+    "drugId": "PARACETAMOL_ORAL",
+    "displayName": "Paracétamol voie orale",
+    "doseMgPerKg": 15.0,
+    "maxSingleDoseMg": null,
+    "minAgeMonths": null,
+    "concentrationMgPerMl": 30.0,
+    "sourceReference": "RCP ANSM EFFERALGAN PEDIATRIQUE 30 mg/ml, solution buvable, mis à jour 28/07/2023 (agence-prd.ansm.sante.fr/php/ecodex/rcp/R0408505.htm). 15 mg/kg/prise, max 4 prises/24h, NE PAS DÉPASSER 60 mg/kg/jour — ce moteur ne calcule qu'une dose unique, PAS le cumul quotidien : vérifier manuellement le total sur 24h.",
+    "isVerifiedByClinician": false
+  },
+  {
+    "drugId": "MIDAZOLAM_BUCCAL_CONVULSION",
+    "displayName": "Midazolam voie buccale (convulsion fébrile > 5 min)",
+    "doseMgPerKg": 0.5,
+    "maxSingleDoseMg": 10.0,
+    "minAgeMonths": 6,
+    "concentrationMgPerMl": 5.0,
+    "sourceReference": "VIDAL Recos 'Convulsion fébrile' (synthèse ANSM/HAS/sociétés savantes françaises) + conduite à tenir ANSM/Société Française de Pédiatrie/Société Française de Neuropédiatrie sur alternatives au diazépam intrarectal (2022), spécialité Buccolam. 0,5 mg/kg voie buccale, max 10 mg, à partir de 6 mois.",
+    "isVerifiedByClinician": false
+  }
+]
