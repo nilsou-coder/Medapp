@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -20,7 +22,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class Acte(val nom: String, val heure: Long)
+data class Acte(val nom: String, val heure: Long, val uid: String = java.util.UUID.randomUUID().toString())
 data class Blesse(
     val id: Int,
     val start: Start = Start(),
@@ -30,6 +32,11 @@ data class Blesse(
     val lesions: String = "",
     val symptomes: String = "",
     val actes: List<Acte> = emptyList(),
+    val nom: String = "",
+    val mesures: List<Mesure> = emptyList(),
+    val zones: Set<String> = emptySet(),
+    val penetrant: Boolean? = null,
+    val uid: String = java.util.UUID.randomUUID().toString(),
 )
 
 private fun h(t: Long) = SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(t))
@@ -49,13 +56,20 @@ private fun sauver(c: Context, l: List<Blesse>) {
             .put("start", JSONArray(b.start.liste().map { it?.toString() ?: "" }))
             .put("hb", b.heureBlessure).put("age", b.age).put("mec", b.mecanisme)
             .put("les", b.lesions).put("sym", b.symptomes)
-            .put("actes", JSONArray(b.actes.map { JSONObject().put("n", it.nom).put("h", it.heure) })))
+            .put("actes", JSONArray(b.actes.map { JSONObject().put("n", it.nom).put("h", it.heure).put("u", it.uid) }))
+            .put("nom", b.nom).put("uid", b.uid).put("pen", b.penetrant)
+            .put("zones", JSONArray(b.zones.toList()))
+            .put("mes", JSONArray(b.mesures.map { JSONObject().put("h", it.heure).put("u", it.uid)
+                .put("fc", it.fc).put("pas", it.pas).put("fr", it.fr).put("spo2", it.spo2)
+                .put("y", it.y).put("v", it.v).put("m", it.m) })))
     }
-    c.getSharedPreferences("blesses", Context.MODE_PRIVATE).edit().putString("l", a.toString()).apply()
+    c.getSharedPreferences("blesses", Context.MODE_PRIVATE).edit().putString("l", Coffre.chiffrer(a.toString())).apply()
 }
 
 private fun charger(c: Context): List<Blesse> {
-    val a = JSONArray(c.getSharedPreferences("blesses", Context.MODE_PRIVATE).getString("l", "[]"))
+    val brut = c.getSharedPreferences("blesses", Context.MODE_PRIVATE).getString("l", null) ?: return emptyList()
+    // Les données de la version 0.1 étaient en clair ; elles seront chiffrées à la prochaine écriture.
+    val a = JSONArray(if (brut.startsWith("[")) brut else Coffre.dechiffrer(brut))
     return List(a.length()) { i ->
         val o = a.getJSONObject(i)
         val s = o.getJSONArray("start")
@@ -63,7 +77,16 @@ private fun charger(c: Context): List<Blesse> {
         Blesse(
             o.getInt("id"), start(List(7) { s.getString(it).toBooleanStrictOrNull() }),
             o.getString("hb"), o.getString("age"), o.getString("mec"), o.getString("les"), o.getString("sym"),
-            List(x.length()) { Acte(x.getJSONObject(it).getString("n"), x.getJSONObject(it).getLong("h")) },
+            List(x.length()) { x.getJSONObject(it).run { Acte(getString("n"), getLong("h"), optString("u")) } },
+            o.optString("nom"),
+            o.optJSONArray("mes").let { m -> List(m?.length() ?: 0) { j ->
+                val q = m!!.getJSONObject(j)
+                fun n(k: String) = if (q.has(k)) q.getInt(k) else null
+                Mesure(q.getLong("h"), n("fc"), n("pas"), n("fr"), n("spo2"), n("y"), n("v"), n("m"), q.getString("u"))
+            } },
+            o.optJSONArray("zones").let { z -> List(z?.length() ?: 0) { z!!.getString(it) }.toSet() },
+            if (o.has("pen")) o.getBoolean("pen") else null,
+            o.optString("uid").ifEmpty { java.util.UUID.randomUUID().toString() },
         )
     }
 }
@@ -91,6 +114,8 @@ fun mist(b: Blesse) = buildString {
     appendLine("M : ${b.mecanisme}")
     appendLine("I : ${b.lesions}")
     appendLine("S : ${b.symptomes}")
+    b.mesures.lastOrNull()?.let { appendLine("Constantes ${h(it.heure)} : ${resume(it)}") }
+    if (b.zones.isNotEmpty()) appendLine("Brûlure : ${scb(b.zones)} %")
     appendLine("T : " + b.actes.joinToString { "${it.nom} ${h(it.heure)}" })
     appendLine("A : ${b.age}")
     append("T : ${b.heureBlessure}")
@@ -132,7 +157,7 @@ fun App(c: Context) {
             Card(Modifier.fillMaxWidth().clickable { ouvert = x.id },
                 colors = CardDefaults.cardColors(containerColor = couleur(cat), contentColor = if (cat == Categorie.BRAVO) Color.Black else Color.White)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Blessé ${x.id} - ${cat?.libelle ?: "à trier"}", style = MaterialTheme.typography.titleLarge)
+                    Text("Blessé ${x.id} ${x.nom} - ${cat?.libelle ?: "à trier"}", style = MaterialTheme.typography.titleLarge)
                     x.actes.filter { it.nom == "Garrot" }.forEach { Text("Garrot posé à ${h(it.heure)}") }
                 }
             }
@@ -157,6 +182,7 @@ fun Fiche(b: Blesse, maj: (Blesse) -> Unit) {
     val cat = trier(b.start)
     LazyColumn(Modifier.padding(12.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text("Blessé ${b.id} - ${cat?.libelle ?: "à trier"}", color = if (cat == Categorie.DEPASSE) Color.White else couleur(cat), style = MaterialTheme.typography.headlineSmall) }
+        item { Champ("Nom (facultatif)", b.nom) { maj(b.copy(nom = it)) } }
         item { Text("START X-ABC", style = MaterialTheme.typography.titleMedium) }
         val v = b.start.liste()
         CHAMPS_START.forEachIndexed { i, q ->
@@ -194,6 +220,7 @@ fun Fiche(b: Blesse, maj: (Blesse) -> Unit) {
         if (b.actes.isNotEmpty()) item {
             TextButton({ maj(b.copy(actes = b.actes.dropLast(1))) }) { Text("Annuler : ${b.actes.last().nom}") }
         }
+        item { Constantes(b, maj) }
         item {
             Column {
                 Champ("Heure de la blessure", b.heureBlessure) { maj(b.copy(heureBlessure = it)) }
@@ -210,3 +237,50 @@ fun Fiche(b: Blesse, maj: (Blesse) -> Unit) {
 @Composable
 private fun Champ(titre: String, valeur: String, change: (String) -> Unit) =
     OutlinedTextField(valeur, change, Modifier.fillMaxWidth(), label = { Text(titre) })
+
+private fun resume(m: Mesure) = listOfNotNull(
+    m.fc?.let { "FC $it" }, m.pas?.let { "PAS $it" }, m.fr?.let { "FR $it" }, m.spo2?.let { "SpO2 $it" },
+    m.gcs?.let { "GCS $it" }, m.indiceChoc?.let { "IC %.1f".format(it) },
+).joinToString(", ")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Constantes(b: Blesse, maj: (Blesse) -> Unit) {
+    var saisie by remember(b.id) { mutableStateOf(List(4) { "" }) }
+    var g by remember(b.id) { mutableStateOf(listOf<Int?>(null, null, null)) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Constantes", style = MaterialTheme.typography.titleMedium)
+        listOf("FC", "PAS", "FR", "SpO2").forEachIndexed { i, t ->
+            OutlinedTextField(saisie[i], { n -> saisie = saisie.mapIndexed { j, a -> if (i == j) n.filter(Char::isDigit).take(3) else a } },
+                Modifier.fillMaxWidth(), label = { Text(t) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        listOf("Yeux" to 4, "Verbale" to 5, "Motrice" to 6).forEachIndexed { i, (t, max) ->
+            Text("Glasgow - $t")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (1..max).forEach { n -> FilterChip(g[i] == n, { g = g.mapIndexed { j, a -> if (i == j) n else a } }, { Text("$n") }) }
+            }
+        }
+        Button({
+            val n = saisie.map { it.toIntOrNull() }
+            maj(b.copy(mesures = b.mesures + Mesure(System.currentTimeMillis(), n[0], n[1], n[2], n[3], g[0], g[1], g[2])))
+            saisie = List(4) { "" }; g = listOf(null, null, null)
+        }, Modifier.fillMaxWidth(), enabled = saisie.any { it.isNotEmpty() } || g.all { it != null }) { Text("Enregistrer les constantes") }
+        b.mesures.asReversed().forEach { Text("${h(it.heure)}  ${resume(it)}") }
+        if (b.mesures.isNotEmpty()) TextButton({ maj(b.copy(mesures = b.mesures.dropLast(1))) }) { Text("Annuler la dernière mesure") }
+
+        Text("Traumatisme pénétrant ?")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(true to "Oui", false to "Non").forEach { (r, t) -> FilterChip(b.penetrant == r, { maj(b.copy(penetrant = r)) }, { Text(t) }) }
+        }
+        val der = b.mesures.lastOrNull()
+        val score = mgap(der?.gcs, der?.pas, b.age.trim().toIntOrNull(), b.penetrant)
+        Text("MGAP : " + (score?.let { "$it - risque " + if (it >= 23) "faible" else if (it >= 18) "intermédiaire" else "élevé" }
+            ?: "il faut Glasgow, PAS, âge et type de traumatisme"))
+
+        Text("Surface brûlée (adulte) : ${scb(b.zones)} %")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ZONES.keys.forEach { z -> FilterChip(z in b.zones, { maj(b.copy(zones = if (z in b.zones) b.zones - z else b.zones + z)) }, { Text(z) }) }
+        }
+    }
+}
