@@ -13,5 +13,9 @@ premier('Traumatisme crânien grave','#coma','#conscience','#anisocorie','#energ
 premier('Accouchement imminent','Grossesse','Contractions','Envie de pousser');premier('Hypoglycémie','#hypoglycemie','#conscience','Sueurs');
 premier('Purpura fulminans, méningite','Purpura','#fievre','#conscience');premier('Lésion médullaire','Déficit des jambes ou des 4 membres','Douleur du rachis','#energie');
 premier('Hémorragie méningée','Céphalée brutale','Raideur de nuque','Vomissements');assert(e('#femme','Douleur abdominale','Malaise').includes('Grossesse extra-utérine rompue'));
+premier('Embolie pulmonaire','Dyspnée','Mollet douloureux','#tachycardie','Hémoptysie');premier('Bradycardie mal tolérée','#bradycardie','Malaise');premier('Tachycardie mal tolérée','#tachy150','Palpitations','Malaise');
+premier('Syndrome sérotoninergique','Rigidité ou clonus','#fievre','Agitation');premier('Toxidrome anticholinergique','Peau sèche et chaude','#mydriase','Agitation');premier('Corps étranger','Suffocation en mangeant','Stridor');
+premier('Acidocétose','#hyperglycemie','Soif et polyurie','Vomissements','#polypnee');premier('Rupture d’anévrisme de l’aorte','Douleur lombaire','#age60','#hypotension','Malaise');premier('Crush syndrome','Ensevelissement','Urines foncées','Membre tendu');
+premier('Dissection aortique','Douleur thoracique','Pouls ou PA asymétriques');premier('Hématome rétroplacentaire','Grossesse','Douleur abdominale','Saignement vaginal','#hypotension');
 premier('Choc hémorragique','Saignement actif','Pâleur','#hypotension','#indice');assert(!D.evoquer(new Set(['Sibilants','Dyspnée']),['Asthme aigu']).some(d=>d.n==='Asthme aigu'));
 console.log('diagnostics : OK,',D.DIAGS.length);
