@@ -18,8 +18,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Tests unitaires
-        run: ./gradlew test --stacktrace
+      - name: Tests des règles et des fiches
+        run: node tests/regles.test.js && node tests/fiches.test.js
+
+      # Même signature d'une version à l'autre, pour mettre à jour sans perdre les données.
+      - name: Clé de signature de test
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: cle-debug-v1
 
       - name: Build APK debug
         run: ./gradlew assembleDebug --stacktrace
