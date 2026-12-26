@@ -19,7 +19,7 @@ jobs:
           java-version: "17"
 
       - name: Tests des règles et des fiches
-        run: node tests/regles.test.js && node tests/fiches.test.js
+        run: node tests/regles.test.js && node tests/fiches.test.js && node tests/diag.test.js
 
       # Même signature d'une version à l'autre, pour mettre à jour sans perdre les données.
       - name: Clé de signature de test
