@@ -2,6 +2,9 @@ const assert=require('assert'),R=require('../app/src/main/assets/regles.js');
 const C=id=>R.CALCULS.find(c=>c.id===id).f,txt=(id,v)=>C(id)(v).map(l=>l.slice(0,2).join(' : ')).join('\n').replace(/[\u202f\u00a0]/g,' ');
 // triage : les 128 combinaisons
 for(let k=0;k<128;k++){const s=[...Array(7)].map((_,i)=>!!(k>>i&1)),[va,he,re,lva,fr,po,co]=s;assert.equal(R.trier(s),va?'CHARLIE':he?'ALPHA':!re?(lva?'ALPHA':'DEPASSE'):fr||!po||!co?'ALPHA':'BRAVO')}
+// JumpSTART : les 512 combinaisons
+for(let k=0;k<512;k++){const s=[...Array(9)].map((_,i)=>!!(k>>i&1)),[ma,he,re,ou,fr,po,co,pa,cinq]=s;assert.equal(R.trier(s,true),ma?'CHARLIE':he?'ALPHA':!re?(ou?'ALPHA':!pa?'DEPASSE':cinq?'ALPHA':'DEPASSE'):fr||!po||!co?'ALPHA':'BRAVO')}
+assert.equal(R.trier([false,false,false,false,null,null,null,true,null],true),null);
 assert.equal(R.trier(Array(7).fill(null)),null);
 assert.equal(R.mgap(15,130,25,false),29);assert.equal(R.mgap(3,50,70,true),3);
 assert.equal(R.batt({age:80,pas:50,gcs:3,fr:35,fc:130,pen:true,hv:true}),27);assert.equal(R.batt({age:30,pas:120,gcs:15,fr:16,fc:80,pen:false,hv:false}),0);

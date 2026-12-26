@@ -6,8 +6,17 @@ const ent=(a,b,d=1)=>nb(a,d)+' à '+nb(b,d);
 
 // ---- Triage START X-ABC (p.18) ----
 const QUESTIONS=['Valide (marche) ?','Hémorragie massive non traitée ?','Respire ?','Respire après libération des voies aériennes ?','FR > 30 ou < 8 ?','Pouls radial perçu ?','Conscient ?'];
-const trier=s=>s[0]==null?null:s[0]?'CHARLIE':s[1]==null?null:s[1]?'ALPHA':s[2]==null?null:
- !s[2]?(s[3]==null?null:s[3]?'ALPHA':'DEPASSE'):s[4]==null?null:s[4]?'ALPHA':s[5]==null?null:!s[5]?'ALPHA':s[6]==null?null:s[6]?'BRAVO':'ALPHA';
+const QUESTIONS_ENFANT=['Marche ?','Hémorragie massive non traitée ?','Respire ?','Respire après ouverture des voies aériennes ?','FR < 15 ou > 45 ?','Pouls périphérique perçu ?','Éveillé, réagit à la voix, ou réaction adaptée à la douleur ?','Apnée : pouls perçu ?','Respire après 5 insufflations ?'];
+// Rend les questions posées et la catégorie (null = incomplet). petit = JumpSTART, jusqu'à 8 ans.
+function parcours(s,petit){const r=[];let c=null;const d=i=>{r.push(i);return s[i]},fin=x=>({r,c:x});
+ let v=d(0);if(v==null)return fin(null);if(v)return fin('CHARLIE');
+ v=d(1);if(v==null)return fin(null);if(v)return fin('ALPHA');
+ v=d(2);if(v==null)return fin(null);
+ if(!v){v=d(3);if(v==null)return fin(null);if(v)return fin('ALPHA');if(!petit)return fin('DEPASSE');
+  v=d(7);if(v==null)return fin(null);if(!v)return fin('DEPASSE');v=d(8);return fin(v==null?null:v?'ALPHA':'DEPASSE')}
+ v=d(4);if(v==null)return fin(null);if(v)return fin('ALPHA');v=d(5);if(v==null)return fin(null);if(!v)return fin('ALPHA');
+ v=d(6);return fin(v==null?null:v?'BRAVO':'ALPHA')}
+const trier=(s,petit)=>parcours(s,petit).c;
 
 // ---- Scores automatiques ----
 const gcsDe=m=>m&&m.y&&m.v&&m.m?m.y+m.v+m.m:null;
@@ -48,7 +57,7 @@ const SCORES=[
 {id:'qsofa',n:'qSOFA',t:'sepsis infection',src:'Sepsis-3, 2016',i:[on('FR ≥ 22/min'),on('PAS ≤ 100 mmHg'),on('Glasgow < 15')],f:s=>s>=2?'≥ 2 : risque élevé si infection suspectée':'< 2 : n’élimine pas un sepsis'},
 {id:'ramsay',n:'Ramsay',t:'sédation',src:'Ramsay 1974',i:[{q:'Niveau',o:[['Anxieux, agité',1],['Coopérant, calme',2],['Répond aux ordres',3],['Endormi, réponse vive',4],['Réponse faible',5],['Aucune réponse',6]]}],f:s=>s==1?'Sédation insuffisante':s<=3?'Sédation légère':'Sédation profonde'},
 {id:'eva',n:'Douleur (EN / EVA)',t:'douleur',src:SC+'p.167-168',i:[{q:'Intensité',o:[...Array(11)].map((_,k)=>[''+k,k])}],f:s=>s>=4?'≥ 4 : indication d’antalgie':'< 4 : objectif atteint'},
-{id:'redflags',n:'Red flags hémorragie',t:'traumatisé sévère transfusion massive',src:'Hamada 2018. '+AV,i:['Indice de choc (FC/PAS) ≥ 1','PAM < 70 mmHg','Hémoglobine capillaire ≤ 13 g/dL','Bassin instable','Intubation préhospitalière'].map(q=>on(q)),f:s=>s>=2?'≥ 2 : hémorragie sévère probable, demander à la régulation d’activer la transfusion massive':'< 2 : poursuivre la surveillance'},
+{id:'redflags',n:'Red flags hémorragie',t:'traumatisé sévère transfusion massive',src:'Hamada, Critical Care 2018 (traumatisme fermé)',i:['Indice de choc (FC/PAS) ≥ 1','PAM ≤ 70 mmHg','Hémoglobine capillaire ≤ 13 g/dL','Bassin instable','Intubation préhospitalière'].map(q=>on(q)),f:s=>s>=2?'≥ 2 : hémorragie sévère probable, demander à la régulation d’activer la transfusion massive':'< 2 : poursuivre la surveillance'},
 {id:'psl',n:'Critères de transfusion (SC)',t:'transfusion choc hémorragique',src:SC+'p.132',i:['FC > 110','PAS < 90','Traumatisme pénétrant du tronc','Hémoglobine capillaire < 11 g/dL','FAST positive'].map(q=>on(q)),f:s=>s>=2?'≥ 2 : envisager la transfusion préhospitalière':'< 2 : critères non réunis (reste au jugement du médecin)'},
 ];
 
@@ -117,6 +126,6 @@ const CALCULS=[
 {id:'perfusion',n:'Débit de perfusion',t:'gouttes',src:'Calcul (20 gouttes/mL)',c:[{k:'vol',l:'Volume (mL)',max:1e4},{k:'min',l:'Durée (min)',max:1e4}],f:v=>v.vol&&v.min&&[['Débit',nb(v.vol/v.min*60,0)+' mL/h'],['Gouttes',nb(v.vol/v.min*20,0)+' /min, soit '+nb(v.vol/v.min*5,1)+' en 15 s']]},
 {id:'o2',n:'Autonomie en oxygène',t:'bouteille',src:'Calcul, réserve de 10 % déduite',c:[{k:'vol',l:'Contenance de la bouteille (L)',max:60},{k:'bar',l:'Pression (bar)',max:300},{k:'debit',l:'Débit ou consommation (L/min)',max:200}],f:v=>v.vol&&v.bar&&v.debit&&(m=>[['Oxygène utilisable',nb(v.vol*v.bar*.9,0)+' L'],['Autonomie',Math.floor(m/60)+' h '+String(Math.floor(m%60)).padStart(2,'0')+' min']])(v.vol*v.bar*.9/v.debit)},
 {id:'grossesse',n:'Calendrier de grossesse',t:'terme SA DDR',src:'Terme français à 41 SA',c:[{k:'ddr',l:'Date des dernières règles',d:1}],f:v=>{if(!v.ddr)return null;const d=new Date(v.ddr+'T12:00'),j=Math.floor((Date.now()-d)/864e5);if(j<0||j>330)return[['Date','Impossible',1]];const D=x=>new Date(+d+x*864e5).toLocaleDateString('fr-FR');return[['Terme actuel',Math.floor(j/7)+' SA + '+j%7+' j'],['Début de grossesse estimé',D(14)],['37 SA',D(259)],['Terme prévu (41 SA)',D(287)],['Seuils',j<154?'Avant 22 SA':j<231?'Avant 33 SA : grande prématurité':j<259?'Avant 37 SA : prématurité':'À terme']]}},
-{id:'pa',n:'Objectifs tensionnels',t:'PAS PAM tension',src:SC+'p.121, 145, 229 ; obstétrique : RPP 2022 ; AVC : '+AV,c:[],f:()=>[['Choc hémorragique','PAS 80-90 (PAM 50-60)'],['Trauma crânien ou médullaire','PAS 110-120 (PAM 80-90)'],['Brûlé','PAM ≥ 65'],['Enfant < 2 ans','PAM > 45 ; trauma crânien > 55'],['Enfant > 2 ans','PAM > 55 ; trauma crânien > 65'],['Femme enceinte','Traiter si PAS ≥ 160 ou PAD ≥ 110 plus de 15 min'],['AVC ischémique','≤ 220/120 ; ≤ 185/110 si thrombolyse'],['Après arrêt cardiaque','PAM ≥ 60-65']]},
+{id:'pa',n:'Objectifs tensionnels',t:'PAS PAM tension',src:SC+'p.121, 145, 229 ; obstétrique : RPP 2022 ; AVC : HAS',c:[],f:()=>[['Choc hémorragique','PAS 80-90 (PAM 50-60)'],['Trauma crânien ou médullaire','PAS 110-120 (PAM 80-90)'],['Brûlé','PAM ≥ 65'],['Enfant < 2 ans','PAM > 45 ; trauma crânien > 55'],['Enfant > 2 ans','PAM > 55 ; trauma crânien > 65'],['Femme enceinte','Traiter si PAS ≥ 160 ou PAD ≥ 110 plus de 15 min'],['AVC ischémique','≤ 220/120'],['AVC hémorragique, ou avant thrombolyse','≤ 185/110'],['Après arrêt cardiaque','PAS > 100 ou PAM > 60-65'],['Sepsis','PAM 65 (60-65 après 65 ans)']]},
 ];
-if(typeof module!=='undefined')module.exports={trier,mgap,batt,qsofa,gcsDe,lb,LB,SCORES,CALCULS,sonde,kIN,kPulv,nb};
+if(typeof module!=='undefined')module.exports={trier,parcours,mgap,batt,qsofa,gcsDe,lb,LB,SCORES,CALCULS,sonde,kIN,kPulv,nb};

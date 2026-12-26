@@ -2,13 +2,17 @@ package fr.medapp
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -20,9 +24,12 @@ import org.json.JSONObject
 
 /** L'interface est dans assets/ ; cette classe ne fournit que stockage chiffré, impression, dictée et copie. */
 class MainActivity : Activity() {
-    private lateinit var web: WebView
+    lateinit var web: WebView
+        private set
     private var impression: WebView? = null
     private var champ = ""
+    private var aEcrire = ""
+    private var mdp = ""
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(etat: Bundle?) {
@@ -55,11 +62,59 @@ class MainActivity : Activity() {
     @Deprecated("Suffisant pour une activité unique")
     override fun onActivityResult(code: Int, resultat: Int, d: Intent?) {
         super.onActivityResult(code, resultat, d)
+        val uri = d?.data
+        if (code == 2 || code == 3) {
+            if (resultat == RESULT_OK && uri != null) Thread { fichier(code, uri) }.start()
+            return
+        }
         val t = d?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return
         web.evaluateJavascript("dictee(${JSONObject.quote(champ)},${JSONObject.quote(t)})", null)
     }
 
+    private fun fichier(code: Int, uri: Uri) {
+        val message = try {
+            if (code == 2) {
+                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Archive.chiffrer(aEcrire, mdp).toByteArray()) }
+                "Sauvegarde enregistrée"
+            } else {
+                val clair = Archive.dechiffrer(contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) }, mdp)
+                runOnUiThread { web.evaluateJavascript("importer(${JSONObject.quote(clair)})", null) }
+                null
+            }
+        } catch (e: Exception) { if (code == 2) "Échec de la sauvegarde" else "Mot de passe faux ou fichier illisible" }
+        aEcrire = ""
+        mdp = ""
+        if (message != null) runOnUiThread { dire(message) }
+    }
+
+    private fun choisir(i: Intent, code: Int) = try { @Suppress("DEPRECATION") startActivityForResult(i, code) } catch (e: Exception) { dire("Aucun gestionnaire de fichiers") }
+
     inner class Pont {
+        @JavascriptInterface
+        fun rappels(json: String) = Rappel.programmer(this@MainActivity, json)
+
+        /** Autorise les notifications, puis les alarmes à l'heure exacte. */
+        @JavascriptInterface
+        fun autoriser() = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
+            if (Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
+                try { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))) } catch (e: Exception) { }
+        }
+
+        @JavascriptInterface
+        fun exporter(t: String, motDePasse: String) = runOnUiThread {
+            aEcrire = t
+            mdp = motDePasse
+            val nom = "medapp-" + java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.FRANCE).format(java.util.Date()) + ".medapp"
+            choisir(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, nom), 2)
+        }
+
+        @JavascriptInterface
+        fun importer(motDePasse: String) = runOnUiThread {
+            mdp = motDePasse
+            choisir(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 3)
+        }
+
         private val prefs = getSharedPreferences("medapp", Context.MODE_PRIVATE)
 
         @JavascriptInterface
