@@ -1,7 +1,7 @@
 const assert=require('assert'),fs=require('fs'),D=require('../app/src/main/assets/diag.js');
-const F=fs.readFileSync(__dirname+'/../app/src/main/assets/fiches.js','utf8'),A=fs.readFileSync(__dirname+'/../app/src/main/assets/app.js','utf8');
+const F=['fiches.js','fiches2.js'].map(f=>fs.readFileSync(__dirname+'/../app/src/main/assets/'+f,'utf8')).join(''),A=fs.readFileSync(__dirname+'/../app/src/main/assets/app.js','utf8');
 const S=new Set(Object.values(D.SIGNES).flat());
-for(const d of D.DIAGS){for(const x of [d.cle,...d.s].join('|').split('|'))assert(x[0]==='#'?D.LIB[x.slice(1)]:S.has(x),d.n+' : '+x);d.f.forEach(f=>assert(F.includes("F('"+f+"'"),d.n+' : '+f));const l=d.les===undefined?d.n:d.les;if(l&&d.les)assert(A.includes(l),d.n+' : '+l)}
+for(const d of D.DIAGS){for(const x of [d.cle,...d.s].join('|').split('|'))assert(x[0]==='#'?D.LIB[x.slice(1)]:S.has(x),d.n+' : '+x);d.f.forEach(f=>assert(F.includes("F('"+f+"'")||F.includes("N2('"+f+"'"),d.n+' : '+f));const l=d.les===undefined?d.n:d.les;if(l&&d.les)assert(A.includes(l),d.n+' : '+l)}
 const e=(...x)=>D.evoquer(new Set(x)).map(d=>d.n),premier=(n,...x)=>assert.equal(e(...x)[0],n,n+' <- '+e(...x));
 assert.deepEqual(e(),[]);for(const s of S)assert.deepEqual(e(s),[],'un seul signe : '+s);
 premier('Pneumothorax compressif','Dyspnée','Murmure aboli','Emphysème sous-cutané','#hypotension','#thorax');
